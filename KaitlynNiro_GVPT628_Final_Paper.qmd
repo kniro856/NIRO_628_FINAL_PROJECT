@@ -1,0 +1,734 @@
+---
+title: "Kaitlyn Niro GVPT 628 Final Paper"
+format: 
+  html: 
+   toc: true
+   self-contained: true
+   df-print: paged
+   code-link: true
+lightbox: true
+---
+
+```{r}
+#| include: FALSE
+knitr::opts_chunk$set(echo = FALSE, 
+                      message=FALSE, 
+                      warning =FALSE)
+```
+
+```{r}
+# load packages
+# install.packages("tidyverse")
+library(tidyverse)
+# install.packages("haven")
+library(haven)
+# install.packages("survey")
+library(survey)
+# install.packages("srvyr")
+library(srvyr)
+# install.packages ("gtsummary")
+library(gtsummary)
+```
+
+```{r}
+# load in data for wave 155
+pew_wave_155 <- read_dta(here::here("31122113.dta"))
+
+
+# load in data for wave 159
+file <- here::here("W159_Nov24.zip")
+unzip(file, exdir = here::here())
+pew_wave_159 <- read_sav(here::here("W159_Nov24", "ATP W159.sav"))
+```
+
+```{r}
+# select potential variables of interest from wave 155
+# full questions associated with variables are listed in the codebook for wave 155
+pew_wave_155 <- pew_wave_155 |>
+  select(
+    qkey,
+    form_w155,
+    weight_w155,
+    group_trust_a_w155,
+    group_trust_b_w155,
+    group_trust_c_w155,
+    group_trust_d_w155,
+    mainsource_main_w155,
+    campnii_w155,
+    stoptalk_w155,
+    elect_most_w155,
+    camp20news_a_w155,
+    camp20news_b_w155,
+    camp20news_c_w155,
+    camp20news_d_w155,
+    camp20news_e_w155,
+    camp20news_f_w155,
+    camp20news_g_w155,
+    camp20news_h_w155,
+    f_cdivision,
+    f_agecat,
+    f_gender,
+    f_educcat2, 
+    f_racecmb, 
+    f_relig,
+    f_party_final,
+    f_partyln_final,
+    f_partysumideo_final,
+    f_ideo,
+    f_reg, 
+    f_inc_tier2,
+    f_intfreq)
+
+# select potential variables of interest from wave 159
+# full questions associated with variables are listed in the codebook for wave 159
+pew_wave_159 <- pew_wave_159 |>
+  select(
+    QKEY,
+    FORM_W159,
+    WEIGHT_W159_VOTE,
+    WEIGHT_W159,
+    SATIS_W159,
+    VOTED_W159,
+    VOTEGEN_POST_W159,
+    VOTEGEN_POSTNON_W159,
+    CONG_POST_W159,
+    FEEL_COUNTRY_PROUD_W159,
+    THERMTRUMP_W159,
+    THERMBIDEN_W159,
+    THERMHARRIS_W159,
+    REPRSNTREP_W159,
+    REPRSNTDEM_W159,
+    F_PARTY_FINAL, 
+    F_PARTYSUMIDEO_FINAL,
+    F_IDEO,
+    F_PARTYSTR_FINAL,
+    VOTESTATUS2024) 
+```
+
+```{r}
+# join two waves together on "qkey," unique id for each individual in the panel
+pew_joined <- pew_wave_155 |>
+  inner_join(pew_wave_159, by = c("qkey" = "QKEY")) |>
+  mutate(
+    # transform necessary variable into factors
+    # recode don't knows, refused, blanks, etc into NA values
+    group_trust_a_w155 = as_factor(group_trust_a_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    group_trust_b_w155 = as_factor(group_trust_b_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    group_trust_c_w155 = as_factor(group_trust_c_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    group_trust_d_w155 = as_factor(group_trust_d_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    mainsource_main_w155 = as_factor(mainsource_main_w155)|>
+      fct_recode(NULL = "refused/web blank"),
+    
+    campnii_w155 = as_factor(campnii_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    stoptalk_w155 = as_factor(stoptalk_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    elect_most_w155 = as_factor(elect_most_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_a_w155 = as_factor(camp20news_a_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_b_w155 = as_factor(camp20news_b_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_c_w155 = as_factor(camp20news_c_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_d_w155 = as_factor(camp20news_d_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_e_w155 = as_factor(camp20news_e_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_f_w155 = as_factor(camp20news_f_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_g_w155 = as_factor(camp20news_g_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    camp20news_h_w155 = as_factor(camp20news_h_w155) |>
+      fct_recode(NULL = "don't know/refused/web blank"),
+    
+    f_cdivision = as_factor(f_cdivision),
+    
+    f_agecat = as_factor(f_agecat) |>
+      fct_recode(NULL = "refused"),
+    
+    f_gender = as_factor(f_gender) |>
+      fct_recode(NULL = "refused"),
+    
+    f_educcat2 = as_factor(f_educcat2) |>
+      fct_recode(NULL = "refused"),
+    
+    f_racecmb = as_factor(f_racecmb) |>
+      fct_recode(NULL = "refused"),
+    
+    f_relig = as_factor(f_relig) |>
+      fct_recode(NULL = "refused"),
+    
+    f_party_final_w155 = as_factor(f_party_final) |>
+      fct_recode(NULL = "refused"),
+    
+    f_partyln_final_w155 = as_factor(f_partyln_final) |>
+      fct_recode(NULL = "refused"),
+    
+    f_partysumideo_final_w155 = as_factor(f_partysumideo_final) |>
+      fct_recode(NULL = "refused either f_ideo or f_partysum_final"),
+    
+    f_ideo_w155 = as_factor(f_ideo) |>
+      fct_recode(NULL = "refused"),
+    
+    f_reg = as_factor(f_reg),
+    
+    f_inc_tier2 = as_factor(f_inc_tier2) |>
+      fct_recode(NULL = "refused"),
+    
+    f_intfreq = as_factor(f_intfreq) |>
+      fct_recode(NULL = "refused"),
+    
+    f_partystr_final_w159 = as_factor(F_PARTYSTR_FINAL) |>
+      fct_recode(NULL = "Refused"),
+    
+    f_party_final_w159 = as_factor(F_PARTY_FINAL) |>
+      fct_recode(NULL = "Refused"),
+    
+    f_partysumideo_final_w159 = as_factor(F_PARTYSUMIDEO_FINAL) |>
+      fct_recode(NULL = "Refused either F_IDEO or F_PARTYSUM_FINAL"),
+    
+    f_ideo_w159 = as_factor(F_IDEO) |>
+      fct_recode(NULL = "Refused"),
+    
+    votestatus2024 = as_factor(VOTESTATUS2024) |>
+      fct_recode(NULL = "Refused/Missing name/Nonrespondent"),
+    
+    voted_w159 = as_factor(VOTED_W159) |>
+      fct_recode(NULL = "Don't know/Refused/Web blank"),
+    
+    # use case_when() to recode presidential preference
+    votegen_post_w159 = case_when(
+      VOTEGEN_POST_W159 == 1 ~ "Donald Trump",
+      VOTEGEN_POST_W159 == 2 ~ "Kamala Harris",
+      
+      # group independent/third party candidates into a group titled "Another Candidate"
+      VOTEGEN_POST_W159 %in% (3:8) ~ "Another Candidate",
+      VOTEGEN_POST_W159 == 9 ~ "Did Not Vote",
+      
+      # recode the code 99 into NA; represents refused, etc.
+      VOTEGEN_POST_W159 == 99 ~ NA),
+    
+    # tranform variable into a factor and reorder categories
+    votegen_post_w159 = as_factor(votegen_post_w159)|>
+      fct_relevel("Kamala Harris", "Donald Trump", "Another Candidate", "Did Not Vote"),
+    
+    votegen_postnon_w159 = case_when(
+      VOTEGEN_POSTNON_W159 == 1 ~ "Donald Trump",
+      VOTEGEN_POSTNON_W159 == 2 ~ "Kamala Harris",
+      VOTEGEN_POSTNON_W159 %in% (3:8) ~ "Another Candidate",
+      VOTEGEN_POSTNON_W159 == 99 ~ NA),
+    
+    votegen_postnon_w159 = as_factor(votegen_postnon_w159)|>
+      fct_relevel("Kamala Harris", "Donald Trump", "Another Candidate"),
+    
+    cong_post_w159 = as_factor(CONG_POST_W159) |>
+      fct_recode(NULL = "Don't know/Refused/Web blank"),
+    
+    satis_w159 = as_factor(SATIS_W159) |>
+      fct_recode(NULL = "Don't know/Refused/Web blank"),
+    
+    feel_country_proud_w159 = as_factor(FEEL_COUNTRY_PROUD_W159) |>
+      fct_recode(NULL = "Don't know/Refused/Web blank"),
+    
+    reprsntdem_w159 = as_factor(REPRSNTDEM_W159) |>
+      fct_recode(NULL = "Don't know/Refused/Web blank"),
+    
+    reprsntrep_w159 = as_factor(REPRSNTREP_W159) |>
+      fct_recode(NULL = "Don't know/Refused/Web blank"),
+    
+    # feeling thermometers:
+    # transform into a numeric variable
+    # if the value is over 100 (997 represents an out of range response), code as NA
+    thermtrump_w159 = case_when(as.numeric(THERMTRUMP_W159) >100 ~ NA,
+                                .default = as.numeric(THERMTRUMP_W159)),
+    
+    thermbiden_w159 = case_when(as.numeric(THERMBIDEN_W159) >100 ~ NA,
+                                .default = as.numeric(THERMBIDEN_W159)),
+    
+    thermharris_w159 = case_when(as.numeric(THERMHARRIS_W159) >100 ~ NA,
+                                .default = as.numeric(THERMHARRIS_W159)),
+    
+    # create variable "actual_intended_vote" that combines votegen_post_w159 and votegen_postnon_w159
+    # represents the actual or intended vote of an individual
+    # if a individual did not vote, cross references their response of who they would vote for from votegen_postnon_w159
+    actual_intended_vote = if_else(votegen_post_w159 == 9 | is.na(votegen_post_w159), votegen_postnon_w159, votegen_post_w159)
+    ) |>
+  
+  # renamed wave 159 variables, so drop the following categories to clear clutter 
+  select(
+    -SATIS_W159,
+    -VOTED_W159,
+    -VOTEGEN_POST_W159,
+    -VOTEGEN_POSTNON_W159,
+    -CONG_POST_W159,
+    -FEEL_COUNTRY_PROUD_W159,
+    -THERMTRUMP_W159,
+    -THERMBIDEN_W159,
+    -THERMHARRIS_W159,
+    -REPRSNTREP_W159,
+    -REPRSNTDEM_W159,
+    -F_PARTYSTR_FINAL,
+    -VOTESTATUS2024,
+    -F_PARTY_FINAL, 
+    -F_PARTYSUMIDEO_FINAL,
+    -F_IDEO,
+    -f_ideo,
+    -f_party_final,
+    -f_partyln_final, 
+    -f_partysumideo_final) 
+
+```
+
+```{r}
+# identify weighting variables
+wt_vars <- c("weight_w155", "WEIGHT_W159_VOTE", "WEIGHT_W159")
+
+pew_joined <- pew_joined|>
+  # converts any missing values (refused, don't know, etc) that may have been missed into NA values
+  zap_missing()|>
+  # recodes weighting variables into numeric
+  mutate(across(all_of(wt_vars), .fns=~as.numeric(.x)))
+
+# set up survey design
+svypew_155<-pew_joined|>
+  as_survey_design(
+    ids = 1,
+    # specify weights -- want to use weights for wave 155 for tables that just use 155 data
+    weight=weight_w155)
+
+# set up survey design
+svypew_159<-pew_joined|>
+  as_survey_design(
+    ids = 1,
+    # specify weights -- want to use weights from most recent wave, so use wave 159
+    weight=WEIGHT_W159)
+
+
+svypew_vote <- pew_joined |>
+  as_survey_design(
+    ids = 1,
+    # for questions referencing voting, need to weight by pop who actually vote
+    weight=WEIGHT_W159_VOTE)
+
+```
+
+### ***Introduction***
+
+The 2024 presidential election was held November 5, 2024, with the electoral college choosing Donald Trump to serve a second term, 312- 226[^1]. He also won the popular vote with 49.8% to Harris’ 48.3%. One of the major discussions during this election was the role of media, especially new media such as social media and podcasts, in sharing information and serving as a platform for candidates to share their message. Both Harris and Trump engaged in this in some way with Harris’s team choosing to follow trends such as “brat summer” on the Kamala HQ TikTok account, featuring her on the popular podcast “Call Her Daddy” hosted by Alex Cooper, and having her guest star on Saturday Night Live in a sketch where Maya Rudolph played her mirror reflection. Trump dominated the podcasting and livestream sphere with features on Adin Ross’s Kick stream, the Joe Rogan Experience, the Full Send podcast hosted by the Nelk Boys, Theo Von’s podcast This Past Weekend, and Impaulsive hosted by Logan Paul. Beyond this, the social media atmosphere allowed for campaign ads and moments to go viral, including the infamous attack ad “Kamala is for they/them. President Trump is for you[^2],” which while damaging to the transgender community, was incredibly effective in dissuading voters against Harris.
+
+[^1]: “Presidential Election of 2024 - 270toWin.” 2024. 270toWin.Com. 2024. https://www.270towin.com/2024-election/.
+
+[^2]: Nagourney, Adam, and Nicholas Nehamas. 2024. “Harris Loss Has Democrats Fighting Over How to Talk About Transgender Rights.” The New York Times, November 20, 2024. https://www.nytimes.com/2024/11/20/us/politics/presidential-campaign-transgender-rights.html.
+
+From research that has already been done on media consumption, we know that Republicans are much less likely to trust the mainstream news, compared to Democrats[^3], which is part of the reason why Trump’s widespread podcast presence during the election was so smart. He knew how to gain the attention of people who could potentially vote for him. Looking across a variety of different news sources, we also know that certain sources tend to have and target more conservative audiences and others tend to have more liberal audiences. Fox News, Breitbart, and the Joe Rogan Experience tend to have audiences that identify as more conservative, while NPR, The New York Times, and MSNBC tend to have audiences that are more liberal[^4]. However, even though ideology can be a pretty good determinant of voting behavior, we are specifically interested in the role that media plays in influencing voting behavior and if consumption of particular sources is directly associated with a vote for a particular candidate, beyond just how individuals self-sort by ideology.
+
+[^3]: Shearer, Elisa, Kirsten Eddy, Michael Lipka, and Katerina Eva Matsa. 2025. “The Political Gap in Americans’ News Sources.” Pew Research Center. June 10, 2025. https://www.pewresearch.org/journalism/2025/06/10/the-political-gap-in-americans-news-sources/.
+
+[^4]: Shearer, “The Political Gap”.
+
+To answer this question, we can use data from Pew Research Center’s American Trends Panel[^5]. The American Trends Panel is a survey panel, made up of people who have agreed to regularly take surveys and representative of the United States’ adult population. Pew randomly selects individuals to join the panel using addressed-based sampling, by sending invitations to complete the survey to a stratified random sample of households selected from a master list of all residential addresses from the United States Postal Service. They also weight each wave of the survey to account for multiple stages of sampling and non-response to ensure that the data is representative of the target population. The survey is conducted either online or over the phone with a live interviewer, with the choice given to respondents of which they would prefer. For the purposes of this analysis, we combine data from two waves of the American Trends Panel: Wave 155 and Wave 159.
+
+[^5]: Pew Research Center. 2021. “The American Trends Panel.” Pew Research Center. May 26, 2021. https://www.pewresearch.org/the-american-trends-panel/.
+
+Wave 155[^6] was fielded before the 2024 election, from September 16 -22, 2024. The wave contains a sample of 9680 respondents that is representative of the adult population. The main topics asked about in this wave are focused on election news and trust in news organizations. Wave 159[^7] was fielded November 12 - 17, 2024, after the presidential election. The wave contains a sample of 9609 respondents and is representative of the US adult population. The questions in this wave are largely focused on the 2024 election, including voting behavior and satisfaction with the United States and the presidential candidates. This data is selected as it contains interesting and relevant questions about both the election and news consumption and the data is easily able to be joined due to the matching units of analysis and the nature of panel surveys, meaning that both waves contain significant overlap in respondents.
+
+[^6]: Pew Research Center. Pew Research Center: American Trends Panel Wave 155, 2024 \[Dataset\]. Roper #31122113, Version 2. SSRS \[producer\]. Cornell University, Ithaca, NY: Roper Center for Public Opinion Research \[distributor\]. doi:10.25940/ROPER-31122113. https://ropercenter.cornell.edu/ipoll/study/31122113.
+
+[^7]: Pew Research Center. Pew Research Center: American Trends Panel Wave 159, 2024 \[Dataset\]. Roper #31122229, Version 1. SSRS \[producer\]. Cornell University, Ithaca, NY: Roper Center for Public Opinion Research \[distributor\]. doi:10.25940/ROPER-31122229. https://ropercenter.cornell.edu/ipoll/study/31122229.
+
+### ***Findings***[^8]
+
+[^8]: Pew Research Center bears no responsibility for the analyses or interpretations of the data presented here. The opinions expressed herein, including any implications for policy, are those of the author and not of Pew Research Center.
+
+```{r}
+# create table for vote choice, using weights from wave 159 to match 2024 vote targets 
+table1<- svypew_vote|>
+  # select variable for who a respondent voted for
+  select(votegen_post_w159)|>
+  tbl_svysummary(
+    label = list(votegen_post_w159 = "In the 2024 presidential election, who did you vote for?"),
+  ) |>
+  # add source and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 159") |>
+  modify_caption("**_Table 1: Vote in the 2024 Presidential Election_**")
+
+
+# create table for the ways respondents get political and election news
+# question from wave 155, so need to use 155 weights
+table2<- svypew_155 |>
+  select(elect_most_w155) |>
+  tbl_svysummary(
+    label = list(elect_most_w155 = "What is the most common way you get political and election news?"),
+  ) |>
+  # add source and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155") |>
+  modify_caption("**_Table 2: How Do Respondents Get Political and Election News_**")
+
+
+# create table for vote vs frequency of news consumption
+# use weights to match 2024 vote targets
+table3 <- svypew_vote |>
+  select(campnii_w155, votegen_post_w159)|>
+  tbl_svysummary(by = campnii_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Presidential Election"))|>
+  # add source, header, and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159") |>
+  modify_spanning_header(all_stat_cols() ~ "**How closely have you been following news about candidates for the 2024 presidential election?**") |>
+  modify_caption("**_Table 3: Vote Choice and News Consumption_**")
+
+
+# create table for vote vs methods of news consumption
+table4 <- svypew_vote |>
+  select(elect_most_w155, votegen_post_w159)|>
+  tbl_svysummary(by = elect_most_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Presidential Election"))|>
+  # add source, header, and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159") |>
+  modify_spanning_header(all_stat_cols() ~ "**What is the most common way you get political and election news?**") |>
+  modify_caption("**_Table 4: Vote Choice and Election News Source Consumption_**")
+
+
+# create table for party id vs methods of news consumption to compare if trend is just for vote choice
+table5 <- svypew_155 |>
+  select(elect_most_w155, f_party_final_w155)|>
+  tbl_svysummary(by = elect_most_w155,
+                 label = list(f_party_final_w155 = "What Party Do You Identify As"))|>
+  # add source, header, and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 ") |>
+  modify_spanning_header(all_stat_cols() ~ "**What is the most common way you get political and election news?**")|>
+  modify_caption("**_Table 5: Party Identification and Election News Source Consumption_**")
+  
+
+# create table for vote vs trust in national news
+table6 <- svypew_vote |>
+  select(group_trust_a_w155, votegen_post_w159)|>
+  tbl_svysummary(by = group_trust_a_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Presidential Election"))|>
+  # add source, header, and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159") |>
+  modify_spanning_header(all_stat_cols() ~ "**How much, if at all, do you trust the information you get from national news organizations?**") |>
+  modify_caption("**_Table 6: Vote Choice and Trust in National News_**")
+
+
+# create table for vote vs trust in social media
+table7 <- svypew_vote |>
+  select(group_trust_d_w155, votegen_post_w159)|>
+  tbl_svysummary(by = group_trust_d_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Presidential Election"))|>
+  # add source, header, and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159") |>
+  modify_spanning_header(all_stat_cols() ~ "**How much, if at all, do you trust the information you get from social media sites, such as Facebook, X (formerly Twitter), or YouTube?**") |>
+  modify_caption("**_Table 7: Vote Choice and Trust in Social Media_**")
+```
+
+```{r}
+############# PODCASTS
+# subset by those whose most common form of election news was podcasts
+
+# looking across age groups
+podcast_age <- svypew_vote |>
+  filter(elect_most_w155 == "podcasts") |>
+  select(votegen_post_w159, f_agecat) |>
+  group_by(f_agecat, votegen_post_w159) |>
+  # get proportion
+  summarize(percent = survey_prop(vartype = NULL, na.rm = T)) |> 
+  drop_na(votegen_post_w159, f_agecat)
+
+# looking across age at vote choice
+table8 <- ggplot(podcast_age, aes(x=f_agecat, y = percent, fill = votegen_post_w159)) +
+  geom_col(position = "fill") +
+  # change proportion scale into a percent
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Table 8: How Do Those Who Use Podcasts as an Election News Source Vote",
+    caption = "Source: Pew Research Center’s American Trends Panel, Wave 155 & 159",
+    x = "Age",
+    y = "Percent",
+    fill = "Vote")+ 
+  # change theme and fill colors
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))+
+  paletteer::scale_fill_paletteer_d("MetBrewer::Pissaro")
+
+# looking across gender
+podcast_gender <- svypew_vote |>
+  filter(elect_most_w155 == "podcasts") |>
+  select(votegen_post_w159, f_gender) |>
+  group_by(f_gender, votegen_post_w159) |>
+  summarize(percent = survey_prop(vartype = NULL, na.rm = T)) |> 
+  drop_na(f_gender, votegen_post_w159)
+
+table9 <- ggplot(podcast_gender, aes(x= f_gender, y = percent, fill = votegen_post_w159)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Table 9: How Do Those Who Use Podcasts as an Election News Source Vote",
+    caption = "Source: Pew Research Center’s American Trends Panel, Wave 155 & 159",
+    x = "Gender",
+    y = "Percent",
+    fill = "Vote")+ 
+  # change theme and fill colors
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))+
+  paletteer::scale_fill_paletteer_d("MetBrewer::Pissaro")
+
+
+
+# looking across party lines
+podcast_party <- svypew_vote |>
+  filter(elect_most_w155 == "podcasts") |>
+  select(votegen_post_w159, f_party_final_w155) |>
+  group_by(f_party_final_w155, votegen_post_w159) |>
+  summarize(percent = survey_prop(vartype = NULL, na.rm = T)) |> 
+  drop_na(f_party_final_w155, votegen_post_w159)
+
+table10 <- ggplot(podcast_party, aes(x=f_party_final_w155, y = percent, fill = votegen_post_w159)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Table 10: How Do Those Who Use Podcasts \nas an Election News Source Vote",
+    caption = "Source: Pew Research Center’s American Trends Panel, Wave 155 & 159",
+    x = "Party",
+    y = "Percent",
+    fill = "Vote")+ 
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))+
+  paletteer::scale_fill_paletteer_d("MetBrewer::Pissaro")
+
+
+
+# looking across race
+podcast_race <- svypew_vote |>
+  filter(elect_most_w155 == "podcasts") |>
+  select(votegen_post_w159, f_racecmb) |>
+  group_by(f_racecmb, votegen_post_w159) |>
+  summarize(percent = survey_prop(vartype = NULL, na.rm = T)) |> 
+  drop_na(f_racecmb, votegen_post_w159)
+
+
+table11 <- ggplot(podcast_race, aes(x=f_racecmb, y = percent, fill = votegen_post_w159)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Table 11: How Do Those Who Use Podcasts \nas an Election News Source Vote",
+    caption = "Source: Pew Research Center’s American Trends Panel, Wave 155 & 159",
+    x = "Racial Identity",
+    y = "Percent",
+    fill = "Vote")+ 
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))+
+  paletteer::scale_fill_paletteer_d("MetBrewer::Pissaro")
+
+```
+
+```{r}
+############# GEN Z MEN
+
+# filter by men and they the 18-29 year old age category to look at gen z men
+# do these men stand out as a group that was worth focusing on during election
+
+# create appropriate subsets for each set of weights
+genzmen_vote <- svypew_vote |>
+  filter(f_gender == "a man",
+         f_agecat == "18-29")
+
+genzmen_155 <- svypew_155 |>
+  filter(f_gender == "a man",
+         f_agecat == "18-29")
+
+genzmen_159 <- svypew_159 |>
+  filter(f_gender == "a man",
+         f_agecat == "18-29")
+
+
+# how did gen z men vote?
+# select var for vote choice
+table12 <- genzmen_vote|>
+  select(votegen_post_w159)|>
+  tbl_svysummary(
+    label = list(votegen_post_w159 = "Vote in the 2024 Presidential Election"),
+  ) |>
+  #add source and caption
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 159") |>
+  modify_caption("***Table 12:  Vote of 18-29 Year Old Men in the 2024 Presidential Election***")
+
+
+# how closely do gen z men follow the news
+table13 <- genzmen_155|>
+  select(campnii_w155)|>
+  tbl_svysummary(
+    label = list(campnii_w155 = "How closely have 18-29 year old men been following news about candidates for the 2024 presidential election?"),
+  ) |>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155") |>
+  modify_caption("***Table 13: How Closely Do 18-29 Year Old Men Follow News About Candidates ***")
+
+# satisfaction with the us
+table14 <- genzmen_159|>
+  select(satis_w159)|>
+  tbl_svysummary(
+    label = list(satis_w159 = "Are 18-29 year old men satisfied with the state of the US?"),
+  ) |>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 159") |>
+  modify_caption("***Table 14: Satisfaction with the State of the US***")
+
+
+# create table for represent for each party, formatted the same way
+genzmen_dem_repr <- genzmen_159|>
+  select(reprsntdem_w159)|>
+  tbl_svysummary(
+    label = list(reprsntdem_w159 = "How well does the Democratic Party represent the interests of people like you?"),
+  ) |>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 159")
+
+genzmen_rep_repr <- genzmen_159|>
+  select(reprsntrep_w159)|>
+  tbl_svysummary(
+    label = list(reprsntrep_w159 = "How well does the Republican Party represent the interests of people like you?"),
+  ) |>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 159")
+
+# stack the tables created so we can directly compare representativeness 
+table15 <- tbl_stack(
+  list(genzmen_dem_repr, genzmen_rep_repr)
+) |>
+  modify_caption("***Table: 15: How Well Does Each Party Represent the Interests of Gen Z Men***")
+
+
+# compare the levels of trust in media against the way men voted
+# use this framing bc can compare against our tables for full sample
+
+# for mainstream
+table16 <- genzmen_vote |>
+  select(group_trust_a_w155,votegen_post_w159) |>
+  tbl_svysummary(by = group_trust_a_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Election")
+  )|>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159")|>
+  modify_spanning_header(all_stat_cols() ~ "**How much, if at all, do you trust the information you get from national news organizations?**")|>
+  modify_caption("***Table 16: 18-29 Year Old Men's Vote Choice by Trust in Mainstream Media ***")
+
+# for social media
+table17 <- genzmen_vote |>
+  select(group_trust_d_w155,votegen_post_w159) |>
+  tbl_svysummary(by = group_trust_d_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Election")
+  ) |>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159") |>
+  modify_spanning_header(all_stat_cols() ~ "**How much, if at all, do you trust the information you get from social media sites, such as Facebook, X (formerly Twitter), or YouTube?**")|>
+  modify_caption("***Table 17: 18-29 Year Old Men's Vote Choice by Trust in Social Media***")
+
+
+# how do gen z men get political and election news?
+table18 <- genzmen_155|>
+  select(elect_most_w155)|>
+  tbl_svysummary(
+    label = list(elect_most_w155 = "What is the most common way 18-29 year old men get political and election news?"),
+  ) |>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155")
+
+# compare methods of getting news against vote choice
+# use same formatting as the full sample
+table19 <- genzmen_vote |>
+  select(elect_most_w155, votegen_post_w159)|>
+  tbl_svysummary(by = elect_most_w155,
+                 label = list(votegen_post_w159 = "Vote in the 2024 Election"))|>
+  modify_source_note("Source: Pew Research Center’s American Trends Panel, Wave 155 & 159") |>
+  modify_spanning_header(all_stat_cols() ~ "**What is the most common way you get political and election news?**")|>
+  modify_caption("***Table 19: How Did 18-29 Year Old Men Vote Based on How They Get Political and Election News***")
+```
+
+To give a brief overview of the data, from Table 1, we can see that 49% of respondents in the sample voted for Donald Trump for president, while 47% voted for Harris, which is very close to the true values in the population. In Table 2, we can see that the most common way respondents get political and election news is by television, followed by news websites or apps, then social media. This leads us to the questions: is media consumption connected to vote choice in the 2024 presidential election. 
+
+```{r}
+table1
+table2
+```
+
+Table 3 shows that respondents who follow news about candidates in the 2024 presidential election either very closely or fairly closely vote for both candidates at approximately the same rates, while those who follow the news less closely voted for Trump at slightly higher rates. Diving deeper into the data, we find that the consumption of certain news sources may be linked to particular voting behaviors. In Table 4, we can see that individuals who use radio, search engines, and podcasts as their most common form of political news voted for Trump at higher rates. Those who used television as their most common form of news also voted for Trump at slightly higher rates. Those who consumed print news or magazines, news websites or apps, and social media as their primary source of political and election news voted for Kamala Harris at higher rates. These findings, with a few exceptions, are not split down party lines or ideology, and are rather indicative of vote choice alone, as illustrated in Table 5. However, vote choice this election was also not fully tied to partisanship as some who identified as Democrats voted for Donald Trump as they felt he was better able to address their economic concerns. This indicates that consumption of particular sources are likely tied to particular voting behaviors, especially in this election. Consumption of print newspapers/magazines and podcasts are especially good indicators for a vote for Harris or Trump, respectively, though neither is particularly surprising. For future research, it would be interesting to see if these trends continue to occur, or if they were isolated to this unique election cycle. Additionally, it could be interesting to perform a regression analysis, controlling for variables such as party ideology to see if the primary source of election news is able to help explain vote choice, or if they two are even correlated. 
+
+```{r}
+table3
+table4
+table5
+```
+
+We also find that those who trust national news organizations not too much or not at all voted for Trump at very high rates, while those who trust them some or a lot voted for Harris at similarly high rates. This is not surprising, as Republicans, and Trump voters especially, tend to be less trusting overall of mainstream news sources. However, this does not necessarily mean that those who trust news from social media a lot or some are more likely to vote for Trump, in fact, the voter split is fairly close, with those who say a lot leaning toward Harris, while those who said some leaning toward Harris.
+
+```{r}
+table6
+table7
+```
+
+Looking further into “new media”, social media may not be a great indicator of vote choice. While individuals whose most common source of political news was social media voted for Harris and Trump at approximately the same rates, those whose primary source of political and election news was podcasts, 66% voted for Donald Trump, the largest swing towards a candidate among any of the sources. Subsetting the sample by just those whose primary source of election/political news is podcasts, we find that across all age groups, respondents voted for Trump at higher rates than any of the other candidates. The 50-64 age group voted for Trump at the highest rate, while the 18-29 age group comparatively voted for Trump at the lowest rate. Approximately 70% of men whose most common source of election news was podcasts voted for Trump, while women were also more likely to vote for Trump. Looking across party, Republicans, Independents, and those who identify their party as some other way were much more likely to vote for Trump, while the majority of Democrats voted for Harris regardless of podcast listenership. Looking at race, white and mixed-race individuals, as well as those who identify as “some other race” also voted for Trump at much higher races. Black and Asian individuals largely voted for Harris. Based on these findings, podcast consumption appears to be pretty indicative of a vote for Trump, and based on previous literature, it is possible that podcasts themselves influenced voting behavior in the 2024 election.
+
+Much of Trump’s campaign was focused on capturing attention through “new media” sources, evidenced by his gratuitous features on podcasts largely aimed toward the 18-29 male demographic. He guest starred on Adin Ross’s Kick stream[^9], a controversial streamer who has featured the infamous neo-Nazi Nick Fuentes on his stream and was banned multiple times from the platform Twitch for hateful conduct. Trump was also featured on the Joe Rogan Experience[^10], the Full Send Podcast[^11], hosted by the Nelk Boys, This Past Weekend[^12], hosted by Theo Von, and Impaulsive[^13], hosted by YouTuber-turned-boxer Logan Paul. These appearances gave him a larger appeal, and made him seem both easily accessible to voters and authentic, as podcasts tend to feel more “stripped back” than a typical interview with a presidential candidate. While Harris was also featured on a few podcasts including Call Her Daddy[^14], hosted by Alex Cooper, All the Smoke[^15], and the Breakfast Club[^16], none of these garnered the same amount of attention that Trump’s appearances made.
+
+[^9]: Adin Live. 2024. “Adin Ross & Donald Trump FULL STREAM!.” YouTube. August 5, 2024. https://www.youtube.com/watch?v=s11uIW7wi-E.
+
+[^10]: PowerfulJRE. 2024. Joe Rogan Experience #2219 - Donald Trump. Video. YouTube. https://www.youtube.com/watch?v=hBMoPUAeLnY.
+
+[^11]: FULL SEND PODCAST. 2024. “Donald Trump Calls out Kamala Over FAKE Interview, Talks Joe Rogan, and Why He HATES Jimmy Kimmel!.” YouTube. October 14, 2024. https://www.youtube.com/watch?v=S7BTdUaNQM8.
+
+[^12]: Theo Von. 2024. Donald Trump \| This Past Weekend W/ Theo Von #526. Video. YouTube. https://www.youtube.com/watch?v=vC5cHjcgt5g.
+
+[^13]: IMPAULSIVE. 2024. The Donald Trump Interview - IMPAULSIVE EP. 418. Video. YouTube. https://www.youtube.com/watch?v=xrFdHO7FH8w.
+
+[^14]: Call Her Daddy. 2024. Vice President Kamala Harris. Video. YouTube. https://www.youtube.com/watch?v=\_KCRsjPCiCI.
+
+[^15]: ALL THE SMOKE. 2024. Vice President Kamala Harris Interview \| All the Smoke Special Edition. Video. YouTube. https://www.youtube.com/watch?v=bzThwqnQJDY&vl=en.
+
+[^16]: Breakfast Club Power 105.1 FM. 2024. “We the People Town Hall With Kamala Harris & Charlamagne Tha God.” YouTube. October 15, 2024. https://www.youtube.com/watch?v=7L4sts7I3xI.
+
+```{r}
+table8
+table9
+table10
+table11
+```
+
+Many of these podcasts are part of a new media diet that is aimed at Gen Z men and Gen Z overall. Gen Z men especially were a group that was talked about a lot post-2024 election because they swung for Trump in a way that was very unprecedented for Gen Z as an age group, who tend to vote more democratic. According to data from Tufts[^17], 63% of Gen Z white men voted for Trump in the 2024 election, which is especially notable as Gen Z men overall swung toward Joe Biden in the 2020 presidential election. So, is there anything that we can learn from this group and how they consume news that may help to explain why they voted for Trump at these levels. From this data, it appears that Gen Z men voted for Harris more than for Trump, which is likely just indicative of the fact that the sample we pulled was not weighted to match the Gen Z men population, rather the weights were in line with survey weights for the national adult population. It is also Gen Z white men that voted for Trump at high rates, but since we already have a small sample performing any additional subsetting could damage the potential generalizability of our findings.
+
+[^17]: “The Youth Vote In 2024.” 2025. Circle.Tufts.Edu. 2025. https://circle.tufts.edu/2024-election.
+
+In trying to better understand this group, we find that they follow the news closely, with 59% indicating that they either followed election news very or fairly closely. They are generally dissatisfied with the state of the US and they feel ever so slightly more represented by the Republican party. Those who voted for Trump have slightly higher rates of trust in social media, while those who voted for Harris have higher rates of trust in mainstream media. Nearly half of this group get their election news through social media, and 22% get their news through news websites or apps.
+
+```{r}
+table12
+table13
+table14
+table15
+table16
+```
+
+Now that we better understand this group, we can see if the type of media they consume is connected to vote choice. From the data, it appears that nearly every form of election news, with the exception of a google search, or other search engine is associated with a higher vote for Kamala Harris. Social media and podcasts lean slightly towards Harris, but the gap is not large. This indicates that media consumption may not be a good predictor for this group, especially since most young people overall, turn to social media for their form of news. Something to note as well is that social media by itself is very broad as it does not actually highlight the content creators that they are consuming or the sites that they are frequenting. Had this data been available, it would have helped to supplement this finding and really highlight the influence that social media has. 
+
+```{r}
+table17
+table18
+table19
+```
+
+From this data, it appears that the only finding that really helps to explain why Gen Z men turned out for Trump at higher rates is that they felt better represented by the Republican party, even though it was by a very slight margin. However, it is also possible that they are other variables that we did not account for that could help to explain this shift. It is also just as possible that the 2024 election was a unique case and that Trump was a unique candidate that was able to garner the attention and support of Gen Z men, and especially white Gen Z men.
+
+### ***Conclusion***
+
+While none of these findings are particularly groundbreaking, they further go to highlight that especially in our polarized political landscape, media is having an increased impact on vote choice and is also becoming a way to identify the party or candidate that an individual might vote for. The media continues to play a large role in how people vote, and was essential to the 2026 presidential election. Many candidates were fighting uphill battles against smear campaigns waged by Donald Trump and the right on social media, and some candidates essentially dug their own graves because social media was able to share information about them so effectively. As social media continues to further ingrain itself into our political landscape, it is important to understand that it is going to play a large role in how information is shared, how candidates are able to communicate, and how voters choose to take that information and vote. While social media and podcasts will continue to have outsized influence on elections, I still believe that they will be a wildcard in predicting candidate vote choice compared to traditional media sources, especially social media. While Republicans in previous elections have been more adept at communicating with voters through social media, the progressive wing of the Democratic party is also beginning to leverage the power of social media to reach voters. While the establishment wing of the party is not there yet, I feel like we should expect candidates to take notes from progressives who ran in 2026, like Zohran Mamdani, Abdul El-Sayed, and Annie Andrews, to better connect with candidates and make them feel accessible to their base. I am interested in seeing how the media landscape continues to shape out in the build up to the 2028 presidential election and if these trends will continue.
